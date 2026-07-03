@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Badminton Weekend Contribution Calculator</title>
+<style>
+  :root{
+    --court-blue: #0F3D3E;
+    --court-blue-deep: #0A2C2D;
+    --line-white: #F7F4EC;
+    --shuttle-yellow: #E8B93A;
+    --net-line: #D6CFBD;
+    --clay: #C1542C;
+    --ink: #1B2B2B;
+    --ink-soft: #52645F;
+    --panel: #FFFFFF;
+    --bg: #F1EFE6;
+    --radius: 14px;
+    --mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: var(--bg);
+    background-image:
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(15,61,62,0.035) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(15,61,62,0.035) 40px);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+  }
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  .court-header{
+    background: linear-gradient(180deg, var(--court-blue) 0%, var(--court-blue-deep) 100%);
+    color: var(--line-white);
+    padding: 16px 16px 20px;
+    position: relative;
+    overflow: hidden;
+    border-bottom: 3px solid var(--shuttle-yellow);
+  }
+  .court-header::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      linear-gradient(rgba(247,244,236,0.08) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(247,244,236,0.08) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events:none;
+  }
+  .header-inner{ max-width: 780px; margin: 0 auto; position:relative; }
+  .eyebrow{
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--shuttle-yellow);
+    margin: 0 0 4px 0;
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow .dot{ width:5px; height:5px; border-radius:50%; background: var(--shuttle-yellow); display:inline-block;}
+  h1{
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.01em;
+  }
+  .subtitle{
+    color: rgba(247,244,236,0.72);
+    font-size: 12.5px;
+    margin: 0;
+    max-width: 520px;
+    line-height: 1.45;
+  }
+
+  .wrap{ max-width: 780px; margin: 0 auto; padding: 0 10px; }
+
+  .section{
+    background: var(--panel);
+    border-radius: 12px;
+    margin-top: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 2px rgba(10,44,45,0.06), 0 8px 20px -14px rgba(10,44,45,0.2);
+    border: 1px solid rgba(15,61,62,0.08);
+  }
+  .section-title{
+    display:flex; align-items:baseline; gap:8px;
+    margin: 0 0 2px 0;
+  }
+  .section-num{
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--clay);
+    font-weight:700;
+  }
+  .section-title h2{
+    font-size: 13.5px;
+    margin:0;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .section-hint{
+    font-size: 11.5px;
+    color: var(--ink-soft);
+    margin: 2px 0 10px 0;
+    line-height:1.4;
+  }
+
+  /* Players */
+  .player-grid{
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .player-card{
+    border: 1.5px solid var(--net-line);
+    border-radius: 9px;
+    padding: 7px 10px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .player-card.active{
+    border-color: var(--court-blue);
+    background: rgba(15,61,62,0.035);
+  }
+  .player-row-top{
+    display:flex; align-items:center; gap:9px;
+    cursor:pointer;
+    user-select:none;
+  }
+  .checkbox{
+    width: 18px; height:18px;
+    border-radius: 5px;
+    border: 2px solid var(--ink-soft);
+    flex-shrink:0;
+    position: relative;
+    transition: all .15s ease;
+  }
+  .player-card.active .checkbox{
+    background: var(--court-blue);
+    border-color: var(--court-blue);
+  }
+  .player-card.active .checkbox::after{
+    content:"";
+    position:absolute;
+    left:5px; top:1px;
+    width:4px; height:8px;
+    border: solid var(--line-white);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .player-name{
+    font-weight:600;
+    font-size: 13.5px;
+    flex:1;
+  }
+  .player-details{
+    display:none;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px dashed var(--net-line);
+    gap: 8px;
+    align-items:center;
+    flex-wrap: wrap;
+  }
+  .player-card.active .player-details{ display:flex; }
+
+  .type-toggle{
+    display:flex;
+    border-radius: 7px;
+    overflow:hidden;
+    border: 1.5px solid var(--net-line);
+  }
+  .type-toggle button{
+    border:none;
+    background: var(--panel);
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight:600;
+    font-family: inherit;
+    cursor:pointer;
+    color: var(--ink-soft);
+    transition: all .15s ease;
+  }
+  .type-toggle button.sel-regular{
+    background: var(--court-blue);
+    color: var(--line-white);
+  }
+  .type-toggle button.sel-weekend{
+    background: var(--clay);
+    color: var(--line-white);
+  }
+
+  .hours-input-wrap{
+    display:flex; align-items:center; gap:5px;
+  }
+  .hours-input-wrap label{
+    font-size: 11px; color: var(--ink-soft); font-family: var(--mono);
+  }
+  input[type=number]{
+    width: 58px;
+    padding: 5px 6px;
+    border-radius: 6px;
+    border: 1.5px solid var(--net-line);
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--bg);
+  }
+  input[type=number]:focus, input[type=text]:focus{
+    outline: none;
+    border-color: var(--court-blue);
+  }
+
+  /* court / shuttle input rows */
+  .field-row{
+    display:flex; gap:10px; flex-wrap:wrap;
+  }
+  .field{
+    flex: 1 1 130px;
+    display:flex; flex-direction:column; gap:4px;
+  }
+  .field label{
+    font-size: 11.5px; font-weight:600; color: var(--ink-soft);
+  }
+  .field .input-with-prefix{
+    display:flex; align-items:center;
+    border: 1.5px solid var(--net-line);
+    border-radius: 7px;
+    overflow:hidden;
+    background: var(--bg);
+  }
+  .field .input-with-prefix span{
+    padding: 0 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--ink-soft);
+    background: rgba(15,61,62,0.06);
+    align-self:stretch;
+    display:flex; align-items:center;
+  }
+  .field .input-with-prefix input{
+    border:none;
+    background:transparent;
+    width: 100%;
+    padding: 7px 8px;
+    font-family: var(--mono);
+    font-weight:700;
+    font-size: 13.5px;
+  }
+  .field .input-with-prefix input:focus{ outline:none; }
+
+  /* results table */
+  table{
+    width:100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  thead th{
+    text-align:left;
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    padding: 6px 4px;
+    border-bottom: 2px solid var(--court-blue);
+  }
+  tbody td{
+    padding: 7px 4px;
+    border-bottom: 1px solid var(--net-line);
+  }
+  tbody tr:last-child td{ border-bottom:none; }
+  .type-pill{
+    display:inline-block;
+    font-size: 9px;
+    font-weight:700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-family: var(--mono);
+    white-space: nowrap;
+  }
+  .type-pill.regular{ background: rgba(15,61,62,0.12); color: var(--court-blue); }
+  .type-pill.weekend{ background: rgba(193,84,44,0.12); color: var(--clay); }
+  .waived{ text-decoration: line-through; color: var(--ink-soft); font-weight: 500; }
+  .num{ font-family: var(--mono); font-weight:600; text-align:right; }
+  .total-cell{ font-weight:800; }
+  .empty-state{
+    text-align:center;
+    padding: 30px 10px;
+    color: var(--ink-soft);
+    font-size: 13.5px;
+  }
+
+  /* summary */
+  .summary-grid{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .summary-card{
+    background: var(--bg);
+    border-radius: 9px;
+    padding: 9px 11px;
+    border: 1px solid var(--net-line);
+  }
+  .summary-card.highlight{
+    background: var(--court-blue);
+    color: var(--line-white);
+    grid-column: 1 / -1;
+    border:none;
+  }
+  .summary-label{
+    font-size: 10px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--ink-soft);
+    margin-bottom: 3px;
+  }
+  .summary-card.highlight .summary-label{ color: rgba(247,244,236,0.75); }
+  .summary-value{
+    font-size: 16px;
+    font-weight: 800;
+    font-family: var(--mono);
+  }
+  .summary-card.highlight .summary-value{ color: var(--shuttle-yellow); font-size: 21px; }
+  .summary-note{
+    font-size: 10.5px;
+    color: var(--ink-soft);
+    margin-top: 8px;
+    line-height:1.45;
+  }
+
+  /* buttons */
+  .action-row{
+    display:flex; gap: 8px; margin-top: 14px; flex-wrap: wrap;
+  }
+  .btn{
+    flex: 1 1 100px;
+    padding: 10px 12px;
+    border-radius: 9px;
+    border: none;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: transform .1s ease, opacity .15s ease;
+    white-space: nowrap;
+  }
+  .btn:active{ transform: scale(0.98); }
+  .btn-primary{
+    background: var(--court-blue);
+    color: var(--line-white);
+  }
+  .btn-secondary{
+    background: var(--panel);
+    color: var(--ink);
+    border: 1.5px solid var(--net-line);
+  }
+  .btn-copy{
+    background: var(--shuttle-yellow);
+    color: var(--court-blue-deep);
+  }
+  .btn-copy.copied{
+    background: #4E9F5A;
+    color: white;
+  }
+  .btn-whatsapp{
+    background: #25D366;
+    color: #06301A;
+  }
+
+  .whatsapp-preview{
+    margin-top: 10px;
+    background: var(--court-blue-deep);
+    color: #d4f0d4;
+    border-radius: 9px;
+    padding: 11px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    white-space: pre-wrap;
+    line-height: 1.55;
+    display:none;
+  }
+  .whatsapp-preview.show{ display:block; }
+
+  footer{
+    text-align:center;
+    color: var(--ink-soft);
+    font-size: 10.5px;
+    margin-top: 18px;
+    font-family: var(--mono);
+  }
+
+  @media (max-width: 380px){
+    h1{ font-size: 18px; }
+    table{ font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="court-header">
+  <div class="header-inner">
+    <p class="eyebrow"><span class="dot"></span>Session Settle-Up</p>
+    <h1>🏸 Badminton Weekend Contribution Calculator</h1>
+    <p class="subtitle">Pick who showed up, log their hours, and split the court + shuttle bill fairly — Regulars only owe for extra time, Weekend players cover their own share.</p>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- 1 & 2 & 3: Players -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">01</span><h2>Who played?</h2></div>
+    <p class="section-hint">Tap a name to include them, set their type, and log hours played.</p>
+    <div class="player-grid" id="playerGrid"></div>
+  </div>
+
+  <!-- 4: Court -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">02</span><h2>Court details</h2></div>
+    <p class="section-hint">Total hours booked and the rate charged per hour.</p>
+    <div class="field-row">
+      <div class="field">
+        <label for="courtHours">Total court hours booked</label>
+        <div class="input-with-prefix"><input type="number" id="courtHours" min="0" step="0.5" value="2" inputmode="decimal"><span>hrs</span></div>
+      </div>
+      <div class="field">
+        <label for="courtRate">Court rate per hour</label>
+        <div class="input-with-prefix"><span>₹</span><input type="number" id="courtRate" min="0" step="1" value="440" inputmode="decimal"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5: Shuttle -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">03</span><h2>Shuttle details</h2></div>
+    <p class="section-hint">How many shuttles were used, and cost per shuttle.</p>
+    <div class="field-row">
+      <div class="field">
+        <label for="shuttleCount">Number of shuttles used</label>
+        <div class="input-with-prefix"><input type="number" id="shuttleCount" min="0" step="1" value="1" inputmode="decimal"><span>pcs</span></div>
+      </div>
+      <div class="field">
+        <label for="shuttleRate">Cost per shuttle</label>
+        <div class="input-with-prefix"><span>₹</span><input type="number" id="shuttleRate" min="0" step="1" value="200" inputmode="decimal"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7: Results -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">04</span><h2>Contribution breakdown</h2></div>
+    <p class="section-hint">Court and shuttle cost are each pooled and split by hours actually played. Regular players' court fee is billed only for hours beyond their free hour, and their shuttle share (shown struck through) is waived from the final total — already covered by subscription. Weekend players pay both in full.</p>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Player</th><th>Type</th><th>Hrs</th><th style="text-align:right">Court</th><th style="text-align:right">Shuttle</th><th style="text-align:right">Total</th></tr>
+        </thead>
+        <tbody id="resultsBody">
+          <tr><td colspan="6" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- 8: Summary -->
+  <div class="section">
+    <div class="section-title"><span class="section-num">05</span><h2>Session summary</h2></div>
+    <div class="summary-grid">
+      <div class="summary-card">
+        <div class="summary-label">Total Court Cost</div>
+        <div class="summary-value" id="sumCourt">₹0</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-label">Total Shuttle Cost</div>
+        <div class="summary-value" id="sumShuttle">₹0</div>
+      </div>
+      <div class="summary-card highlight">
+        <div class="summary-label">Grand Total (Session Expense) vs Collected</div>
+        <div class="summary-value" id="sumGrand">₹0 / ₹0</div>
+      </div>
+    </div>
+    <p class="summary-note">Total Amount Collected can be lower than the session cost — Regular players' 1 free hour is already covered by their monthly subscription, so that gap doesn't need to be collected from anyone else.</p>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-secondary" id="resetBtn">↺ Reset</button>
+    <button class="btn btn-copy" id="copyBtn">📋 Copy Summary</button>
+    <button class="btn btn-whatsapp" id="shareBtn">💬 Share on WhatsApp</button>
+  </div>
+
+  <div class="whatsapp-preview" id="waPreview"></div>
+
+  <footer>No login. No backend. Runs entirely in your browser.</footer>
+</div>
+
+<script>
+const PLAYERS = ["Naresh","Prashant J","Kamlesh","Vikas","Prashant S","Deeptanshu","Daman","Akash"].sort((a,b)=>a.localeCompare(b));
+const DEFAULT_WEEKEND_PLAYERS = ["Akash","Daman","Prashant S"];
+
+const state = {};
+PLAYERS.forEach(name => {
+  state[name] = { active:false, type: DEFAULT_WEEKEND_PLAYERS.includes(name) ? 'weekend' : 'regular', hours:2 };
+});
+
+const playerGrid = document.getElementById('playerGrid');
+
+function renderPlayers(){
+  playerGrid.innerHTML = '';
+  PLAYERS.forEach(name => {
+    const p = state[name];
+    const card = document.createElement('div');
+    card.className = 'player-card' + (p.active ? ' active' : '');
+
+    const top = document.createElement('div');
+    top.className = 'player-row-top';
+    top.onclick = () => { p.active = !p.active; renderPlayers(); calculate(); };
+    top.innerHTML = `<div class="checkbox"></div><div class="player-name">${name}</div>`;
+
+    const details = document.createElement('div');
+    details.className = 'player-details';
+
+    const toggle = document.createElement('div');
+    toggle.className = 'type-toggle';
+    toggle.innerHTML = `
+      <button type="button" class="${p.type==='regular' ? 'sel-regular' : ''}" data-t="regular">Regular</button>
+      <button type="button" class="${p.type==='weekend' ? 'sel-weekend' : ''}" data-t="weekend">Weekend</button>
+    `;
+    toggle.querySelectorAll('button').forEach(btn=>{
+      btn.onclick = (e) => { e.stopPropagation(); p.type = btn.dataset.t; renderPlayers(); calculate(); };
+    });
+
+    const hoursWrap = document.createElement('div');
+    hoursWrap.className = 'hours-input-wrap';
+    hoursWrap.innerHTML = `<label>Hours</label>`;
+    const hrsInput = document.createElement('input');
+    hrsInput.type = 'number';
+    hrsInput.min = '0';
+    hrsInput.step = '0.5';
+    hrsInput.inputMode = 'decimal';
+    hrsInput.value = p.hours;
+    hrsInput.onclick = (e) => e.stopPropagation();
+    hrsInput.oninput = (e) => { p.hours = parseFloat(e.target.value) || 0; calculate(); };
+    hoursWrap.appendChild(hrsInput);
+
+    details.appendChild(toggle);
+    details.appendChild(hoursWrap);
+    card.appendChild(top);
+    card.appendChild(details);
+    playerGrid.appendChild(card);
+  });
+}
+
+function fmt(n){
+  n = Math.round(n * 100) / 100;
+  if (Number.isInteger(n)) return '₹' + n.toLocaleString('en-IN');
+  return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:2});
+}
+function fmtHrs(h){
+  return (Number.isInteger(h) ? h : h.toFixed(1)) + (h === 1 ? ' hr' : ' hrs');
+}
+
+function calculate(){
+  const courtRate = parseFloat(document.getElementById('courtRate').value) || 0;
+  const shuttleCount = parseFloat(document.getElementById('shuttleCount').value) || 0;
+  const shuttleRate = parseFloat(document.getElementById('shuttleRate').value) || 0;
+  const totalShuttleCost = shuttleCount * shuttleRate;
+
+  const courtHoursBooked = parseFloat(document.getElementById('courtHours').value) || 0;
+  const sessionCourtCost = courtHoursBooked * courtRate;
+  const totalSessionCost = sessionCourtCost + totalShuttleCost;
+
+  const selected = PLAYERS.filter(n => state[n].active);
+
+  // Court and shuttle are pooled separately, both split by total hours actually played.
+  // Only the court fee gets the free-hour waiver for Regular players; shuttle is billed
+  // at the same per-hour rate for everyone.
+  const totalHoursPlayed = selected.reduce((s,n)=> s + (state[n].hours||0), 0);
+  const courtRatePerHour = totalHoursPlayed > 0 ? sessionCourtCost / totalHoursPlayed : 0;
+  const shuttleRatePerHour = totalHoursPlayed > 0 ? totalShuttleCost / totalHoursPlayed : 0;
+
+  const rows = [];
+  let totalCourtCollected = 0;
+  let totalShuttleCollected = 0;
+
+  selected.forEach(name => {
+    const p = state[name];
+    const hours = p.hours || 0;
+    const billableCourtHours = p.type === 'regular' ? Math.max(hours - 1, 0) : hours;
+    const court = billableCourtHours * courtRatePerHour;
+    const shuttle = hours * shuttleRatePerHour;
+    // Regular players' shuttle share is shown for transparency but waived from their
+    // final payment (already covered by subscription). Weekend players pay it in full.
+    const total = p.type === 'regular' ? court : (court + shuttle);
+
+    totalCourtCollected += court;
+    totalShuttleCollected += (p.type === 'regular' ? 0 : shuttle);
+    rows.push({name, type:p.type, hours, court, shuttle, total});
+  });
+
+  // render table
+  const body = document.getElementById('resultsBody');
+  if (rows.length === 0){
+    body.innerHTML = '<tr><td colspan="6" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>';
+  } else {
+    body.innerHTML = rows.map(r => `
+      <tr>
+        <td>${r.name}</td>
+        <td><span class="type-pill ${r.type}">${r.type === 'regular' ? 'Regular' : 'Weekend'}</span></td>
+        <td class="num">${fmtHrs(r.hours)}</td>
+        <td class="num">${fmt(r.court)}</td>
+        <td class="num">${r.type === 'regular' ? `<span class="waived">${fmt(r.shuttle)}</span>` : fmt(r.shuttle)}</td>
+        <td class="num total-cell">${fmt(r.total)}</td>
+      </tr>
+    `).join('');
+  }
+
+  const totalCollected = totalCourtCollected + totalShuttleCollected;
+
+  document.getElementById('sumCourt').textContent = fmt(sessionCourtCost);
+  document.getElementById('sumShuttle').textContent = fmt(totalShuttleCost);
+  document.getElementById('sumGrand').textContent = fmt(totalSessionCost) + ' / ' + fmt(totalCollected);
+
+  return { rows, courtHoursBooked, courtRate, shuttleCount, shuttleRate, sessionCourtCost, totalShuttleCost, totalCollected, grandTotalExpense: totalSessionCost };
+}
+
+document.querySelectorAll('#courtHours,#courtRate,#shuttleCount,#shuttleRate').forEach(el=>{
+  el.addEventListener('input', calculate);
+});
+
+document.getElementById('resetBtn').onclick = () => {
+  PLAYERS.forEach(name => { state[name] = { active:false, type: DEFAULT_WEEKEND_PLAYERS.includes(name) ? 'weekend' : 'regular', hours:2 }; });
+  document.getElementById('courtHours').value = 2;
+  document.getElementById('courtRate').value = 440;
+  document.getElementById('shuttleCount').value = 1;
+  document.getElementById('shuttleRate').value = 200;
+  document.getElementById('waPreview').classList.remove('show');
+  document.getElementById('waPreview').textContent = '';
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.classList.remove('copied');
+  copyBtn.textContent = '📋 Copy WhatsApp Summary';
+  renderPlayers();
+  calculate();
+};
+
+function buildSummaryText(data){
+  const lines = [];
+  lines.push('🏸 Weekend Badminton');
+  lines.push('');
+  if (data.rows.length){
+    data.rows.forEach(r => {
+      lines.push(`${r.name} - ${fmt(r.total)}`);
+    });
+    lines.push('');
+  }
+  lines.push(`Total: ${fmt(data.totalCollected)}`);
+  return lines.join('\n');
+}
+
+document.getElementById('copyBtn').onclick = async () => {
+  const data = calculate();
+  const text = buildSummaryText(data);
+  const preview = document.getElementById('waPreview');
+  preview.textContent = text;
+  preview.classList.add('show');
+
+  const copyBtn = document.getElementById('copyBtn');
+  try {
+    await navigator.clipboard.writeText(text);
+    copyBtn.textContent = '✅ Copied!';
+    copyBtn.classList.add('copied');
+    setTimeout(()=>{ copyBtn.textContent = '📋 Copy Summary'; copyBtn.classList.remove('copied'); }, 2000);
+  } catch(e){
+    copyBtn.textContent = '⚠️ Select text below to copy';
+  }
+};
+
+document.getElementById('shareBtn').onclick = () => {
+  const data = calculate();
+  const text = buildSummaryText(data);
+  const preview = document.getElementById('waPreview');
+  preview.textContent = text;
+  preview.classList.add('show');
+  const url = 'https://wa.me/?text=' + encodeURIComponent(text);
+  window.open(url, '_blank');
+};
+
+renderPlayers();
+calculate();
+</script>
+
+</body>
+</html>
