@@ -154,7 +154,10 @@
     font-weight:600;
     font-size: 13.5px;
     flex: 1 1 auto;
-    min-width: 60px;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .type-toggle{
@@ -648,11 +651,11 @@ function calculate(){
     body.innerHTML = rows.map(r => `
       <tr>
         <td>${r.name}</td>
-        <td><span class="type-pill ${r.type}">${r.type === 'regular' ? 'Regular' : 'Weekend'}</span></td>
-        <td class="num">${fmtHrs(r.hours)}</td>
+        <td><span class="type-pill ${r.type}">${r.type === 'regular' ? 'Reg' : 'Wkd'}</span></td>
+        <td class="num">${fmtHrsDecimal(r.hours).replace(/ hrs?$/, '')}</td>
         <td class="num">${fmt(r.court)}</td>
         <td class="num">${r.type === 'regular' ? `<span class="waived">${fmt(r.shuttle)}</span>` : fmt(r.shuttle)}</td>
-        <td class="num adjustment-cell">${r.type === 'regular' ? (r.adjustment >= 0 ? `−${fmt(r.adjustment)}` : `+${fmt(Math.abs(r.adjustment))}`) : '—'}</td>
+        <td class="num adjustment-cell">${r.type === 'regular' ? (r.adjustment >= 0 ? `−${fmt(r.adjustment)}` : `+${fmt(Math.abs(r.adjustment))}`) : ''}</td>
         <td class="num total-cell">${fmt(r.total)}</td>
       </tr>
     `).join('');
