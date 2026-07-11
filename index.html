@@ -123,9 +123,11 @@
     background: rgba(15,61,62,0.035);
   }
   .player-row-top{
-    display:flex; align-items:center; gap:9px;
+    display:flex; align-items:center; gap:8px;
     cursor:pointer;
     user-select:none;
+    flex-wrap: wrap;
+    row-gap: 6px;
   }
   .checkbox{
     width: 18px; height:18px;
@@ -151,30 +153,22 @@
   .player-name{
     font-weight:600;
     font-size: 13.5px;
-    flex:1;
+    flex: 1 1 auto;
+    min-width: 60px;
   }
-  .player-details{
-    display:none;
-    margin-top: 8px;
-    padding-top: 8px;
-    border-top: 1px dashed var(--net-line);
-    gap: 8px;
-    align-items:center;
-    flex-wrap: wrap;
-  }
-  .player-card.active .player-details{ display:flex; }
 
   .type-toggle{
     display:flex;
     border-radius: 7px;
     overflow:hidden;
     border: 1.5px solid var(--net-line);
+    flex-shrink: 0;
   }
   .type-toggle button{
     border:none;
     background: var(--panel);
-    padding: 5px 10px;
-    font-size: 11.5px;
+    padding: 5px 9px;
+    font-size: 11px;
     font-weight:600;
     font-family: inherit;
     cursor:pointer;
@@ -191,13 +185,14 @@
   }
 
   .hours-input-wrap{
-    display:flex; align-items:center; gap:5px;
+    display:flex; align-items:center; gap:4px;
+    flex-shrink: 0;
   }
-  .hours-input-wrap label{
+  .hrs-suffix{
     font-size: 11px; color: var(--ink-soft); font-family: var(--mono);
   }
   input[type=number]{
-    width: 58px;
+    width: 50px;
     padding: 5px 6px;
     border-radius: 6px;
     border: 1.5px solid var(--net-line);
@@ -283,6 +278,7 @@
   .type-pill.regular{ background: rgba(15,61,62,0.12); color: var(--court-blue); }
   .type-pill.weekend{ background: rgba(193,84,44,0.12); color: var(--clay); }
   .waived{ text-decoration: line-through; color: var(--ink-soft); font-weight: 500; }
+  .adjustment-cell{ color: #4E9F5A; font-weight: 600; }
   .num{ font-family: var(--mono); font-weight:600; text-align:right; }
   .total-cell{ font-weight:800; }
   .empty-state{
@@ -414,7 +410,7 @@
   <!-- 1 & 2 & 3: Players -->
   <div class="section">
     <div class="section-title"><span class="section-num">01</span><h2>Who played?</h2></div>
-    <p class="section-hint">Tap a name to include them, set their type, and log hours played.</p>
+    <p class="section-hint">Tap a name to include them, set their type, and log hours played. Hours accept minutes too — e.g. 0.5 = 30 min, 0.75 = 45 min.</p>
     <div class="player-grid" id="playerGrid"></div>
   </div>
 
@@ -453,14 +449,14 @@
   <!-- 7: Results -->
   <div class="section">
     <div class="section-title"><span class="section-num">04</span><h2>Contribution breakdown</h2></div>
-    <p class="section-hint">Court and shuttle cost are each pooled and split by hours actually played. Regular players' court fee is billed only for hours beyond their free hour, and their shuttle share (shown struck through) is waived from the final total — already covered by subscription. Weekend players pay both in full.</p>
+    <p class="section-hint">Court and shuttle cost are each pooled and split by hours actually played. Regular players' court fee is billed only for hours beyond their free hour, and their shuttle share (shown struck through) is waived — already covered by subscription. One hour's worth of court fee (at the full rate) is then corrected for proportionally across Regular players, so players who stayed longer bear the real cost of it without shifting anything onto Weekend players.</p>
     <div style="overflow-x:auto;">
       <table>
         <thead>
-          <tr><th>Player</th><th>Type</th><th>Hrs</th><th style="text-align:right">Court</th><th style="text-align:right">Shuttle</th><th style="text-align:right">Total</th></tr>
+          <tr><th>Player</th><th>Type</th><th>Hrs</th><th style="text-align:right">Court</th><th style="text-align:right">Shuttle</th><th style="text-align:right">Adjusted</th><th style="text-align:right">Total</th></tr>
         </thead>
         <tbody id="resultsBody">
-          <tr><td colspan="6" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>
+          <tr><td colspan="7" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>
         </tbody>
       </table>
     </div>
@@ -518,38 +514,45 @@ function renderPlayers(){
     const top = document.createElement('div');
     top.className = 'player-row-top';
     top.onclick = () => { p.active = !p.active; renderPlayers(); calculate(); };
-    top.innerHTML = `<div class="checkbox"></div><div class="player-name">${name}</div>`;
 
-    const details = document.createElement('div');
-    details.className = 'player-details';
+    const checkbox = document.createElement('div');
+    checkbox.className = 'checkbox';
+    const nameEl = document.createElement('div');
+    nameEl.className = 'player-name';
+    nameEl.textContent = name;
+    top.appendChild(checkbox);
+    top.appendChild(nameEl);
 
-    const toggle = document.createElement('div');
-    toggle.className = 'type-toggle';
-    toggle.innerHTML = `
-      <button type="button" class="${p.type==='regular' ? 'sel-regular' : ''}" data-t="regular">Regular</button>
-      <button type="button" class="${p.type==='weekend' ? 'sel-weekend' : ''}" data-t="weekend">Weekend</button>
-    `;
-    toggle.querySelectorAll('button').forEach(btn=>{
-      btn.onclick = (e) => { e.stopPropagation(); p.type = btn.dataset.t; renderPlayers(); calculate(); };
-    });
+    if (p.active){
+      const toggle = document.createElement('div');
+      toggle.className = 'type-toggle';
+      toggle.innerHTML = `
+        <button type="button" class="${p.type==='regular' ? 'sel-regular' : ''}" data-t="regular">Regular</button>
+        <button type="button" class="${p.type==='weekend' ? 'sel-weekend' : ''}" data-t="weekend">Weekend</button>
+      `;
+      toggle.querySelectorAll('button').forEach(btn=>{
+        btn.onclick = (e) => { e.stopPropagation(); p.type = btn.dataset.t; renderPlayers(); calculate(); };
+      });
 
-    const hoursWrap = document.createElement('div');
-    hoursWrap.className = 'hours-input-wrap';
-    hoursWrap.innerHTML = `<label>Hours</label>`;
-    const hrsInput = document.createElement('input');
-    hrsInput.type = 'number';
-    hrsInput.min = '0';
-    hrsInput.step = '0.5';
-    hrsInput.inputMode = 'decimal';
-    hrsInput.value = p.hours;
-    hrsInput.onclick = (e) => e.stopPropagation();
-    hrsInput.oninput = (e) => { p.hours = parseFloat(e.target.value) || 0; calculate(); };
-    hoursWrap.appendChild(hrsInput);
+      const hoursWrap = document.createElement('div');
+      hoursWrap.className = 'hours-input-wrap';
+      const hrsInput = document.createElement('input');
+      hrsInput.type = 'number';
+      hrsInput.min = '0';
+      hrsInput.step = '0.5';
+      hrsInput.title = '30 min = 0.5, 1.5 hrs = 90 min';
+      hrsInput.inputMode = 'decimal';
+      hrsInput.value = p.hours;
+      hrsInput.onclick = (e) => e.stopPropagation();
+      hrsInput.oninput = (e) => { p.hours = parseFloat(e.target.value) || 0; calculate(); };
+      hoursWrap.appendChild(hrsInput);
+      hoursWrap.insertAdjacentHTML('beforeend', '<span class="hrs-suffix">hrs</span>');
 
-    details.appendChild(toggle);
-    details.appendChild(hoursWrap);
+      top.appendChild(toggle);
+      top.appendChild(hoursWrap);
+    }
+
     card.appendChild(top);
-    card.appendChild(details);
     playerGrid.appendChild(card);
   });
 }
@@ -560,7 +563,16 @@ function fmt(n){
   return '₹' + n.toLocaleString('en-IN', {maximumFractionDigits:2});
 }
 function fmtHrs(h){
-  return (Number.isInteger(h) ? h : h.toFixed(1)) + (h === 1 ? ' hr' : ' hrs');
+  const totalMinutes = Math.round(h * 60);
+  const hh = Math.floor(totalMinutes / 60);
+  const mm = totalMinutes % 60;
+  if (hh === 0) return mm + ' min';
+  if (mm === 0) return hh + (hh === 1 ? ' hr' : ' hrs');
+  return hh + 'h ' + mm + 'm';
+}
+function fmtHrsDecimal(h){
+  const s = Number.isInteger(h) ? String(h) : String(Math.round(h * 100) / 100);
+  return s + (h === 1 ? ' hr' : ' hrs');
 }
 
 function calculate(){
@@ -596,15 +608,42 @@ function calculate(){
     // final payment (already covered by subscription). Weekend players pay it in full.
     const total = p.type === 'regular' ? court : (court + shuttle);
 
-    totalCourtCollected += court;
-    totalShuttleCollected += (p.type === 'regular' ? 0 : shuttle);
     rows.push({name, type:p.type, hours, court, shuttle, total});
+  });
+
+  // Second-stage adjustment: the group's regular subscriptions collectively cover one
+  // real hour of court time at the nominal court rate. That value is deducted from what's
+  // currently being collected, and the remainder is redistributed across Regular players
+  // PROPORTIONALLY to what each already owes — so a player who already owes ₹0 (only
+  // played their free hour) gets no adjustment either way, while players who stayed
+  // longer absorb the correction (which can raise or lower their fee depending on how
+  // diluted their initial rate was). Weekend players are never touched.
+  const regularRows = rows.filter(r => r.type === 'regular');
+  if (regularRows.length > 0){
+    const collectedBeforeAdjustment = rows.reduce((s,r)=> s + r.total, 0);
+    const subscriptionHourValue = courtRate * 1;
+    const adjustmentPool = collectedBeforeAdjustment - subscriptionHourValue;
+    const sumRegularNaive = regularRows.reduce((s,r)=> s + r.total, 0);
+    if (sumRegularNaive > 0){
+      regularRows.forEach(r => {
+        const share = (r.total / sumRegularNaive) * adjustmentPool;
+        r.adjustment = share;
+        r.total = Math.max(0, r.total - share);
+      });
+    } else {
+      regularRows.forEach(r => { r.adjustment = 0; });
+    }
+  }
+
+  rows.forEach(r => {
+    if (r.type === 'regular') totalCourtCollected += r.total;
+    else { totalCourtCollected += r.court; totalShuttleCollected += r.shuttle; }
   });
 
   // render table
   const body = document.getElementById('resultsBody');
   if (rows.length === 0){
-    body.innerHTML = '<tr><td colspan="6" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty-state">No players selected yet. Pick players above to see the breakdown.</td></tr>';
   } else {
     body.innerHTML = rows.map(r => `
       <tr>
@@ -613,12 +652,13 @@ function calculate(){
         <td class="num">${fmtHrs(r.hours)}</td>
         <td class="num">${fmt(r.court)}</td>
         <td class="num">${r.type === 'regular' ? `<span class="waived">${fmt(r.shuttle)}</span>` : fmt(r.shuttle)}</td>
+        <td class="num adjustment-cell">${r.type === 'regular' ? (r.adjustment >= 0 ? `−${fmt(r.adjustment)}` : `+${fmt(Math.abs(r.adjustment))}`) : '—'}</td>
         <td class="num total-cell">${fmt(r.total)}</td>
       </tr>
     `).join('');
   }
 
-  const totalCollected = totalCourtCollected + totalShuttleCollected;
+  const totalCollected = rows.reduce((s,r)=> s + r.total, 0);
 
   document.getElementById('sumCourt').textContent = fmt(sessionCourtCost);
   document.getElementById('sumShuttle').textContent = fmt(totalShuttleCost);
@@ -652,7 +692,7 @@ function buildSummaryText(data){
   lines.push('');
   if (data.rows.length){
     data.rows.forEach(r => {
-      lines.push(`${r.name} - ${fmt(r.total)}`);
+      lines.push(`${r.name} : ${fmtHrsDecimal(r.hours)} - ${fmt(r.total)}`);
     });
     lines.push('');
   }
